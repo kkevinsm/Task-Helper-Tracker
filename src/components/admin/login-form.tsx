@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Turnstile } from "@/components/turnstile";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -10,20 +13,36 @@ export function LoginForm() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Selesaikan verifikasi keamanan terlebih dahulu.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const supabase = getSupabaseBrowser();
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        ...(TURNSTILE_SITE_KEY && captchaToken
+          ? { options: { captchaToken } }
+          : {}),
+      });
       if (error) throw error;
       // Full navigation so the proxy sees the fresh session cookie.
       window.location.assign("/admin");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal masuk.";
       setError(msg === "Invalid login credentials" ? "Email atau password salah." : msg);
+      if (TURNSTILE_SITE_KEY) {
+        setCaptchaToken(null);
+        setCaptchaReset((n) => n + 1);
+      }
       setLoading(false);
     }
   }
@@ -75,13 +94,33 @@ export function LoginForm() {
         </div>
       </div>
 
+      {TURNSTILE_SITE_KEY && (
+        <Turnstile
+          siteKey={TURNSTILE_SITE_KEY}
+          resetKey={captchaReset}
+          onSuccess={(token) => {
+            setCaptchaToken(token);
+            setError(null);
+          }}
+          onExpire={() => setCaptchaToken(null)}
+          onError={() => {
+            setCaptchaToken(null);
+            setError("Verifikasi Turnstile gagal dimuat. Coba muat ulang halaman.");
+          }}
+        />
+      )}
+
       {error && (
         <p className="rounded-lg bg-berry-50 px-3 py-2 text-xs text-berry-700 ring-1 ring-berry-100">
           {error}
         </p>
       )}
 
-      <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+      <button
+        type="submit"
+        disabled={loading || (Boolean(TURNSTILE_SITE_KEY) && !captchaToken)}
+        className="btn-primary w-full py-3"
+      >
         {loading && <Loader2 className="size-4 animate-spin" />}
         Masuk ke Admin Panel
       </button>
