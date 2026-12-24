@@ -135,7 +135,7 @@ export function Dashboard() {
       total: orders.length,
       pending: count("pending"),
       in_progress: count("in_progress"),
-      completed: count("completed"),
+      completed: count("completed") + count("revision_completed"),
       revision: count("revision"),
     };
   }, [orders]);

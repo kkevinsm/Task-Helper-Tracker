@@ -69,6 +69,17 @@ export function OrderFormModal({
       return;
     }
 
+    const rawPrice = form.price.trim();
+    let parsedPrice: number | null = null;
+    if (rawPrice !== "") {
+      const n = Number(rawPrice);
+      if (!Number.isFinite(n) || n < 0) {
+        setError("Harga harus berupa angka yang valid.");
+        return;
+      }
+      parsedPrice = Math.round(n);
+    }
+
     setSaving(true);
     const supabase = getSupabaseBrowser();
     const payload = {
@@ -78,7 +89,7 @@ export function OrderFormModal({
       category: form.category,
       status: form.status,
       deadline: form.deadline || null,
-      price: form.price ? Number(form.price) : null,
+      price: parsedPrice,
       notes: form.notes.trim() || null,
       admin_notes: form.admin_notes.trim() || null,
       result_link: link || null,
