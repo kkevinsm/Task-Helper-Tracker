@@ -122,7 +122,7 @@ function helpMessage(): string {
     "",
     "<b>Perintah Lainnya:</b>",
     "• /list — Lihat 5 pesanan aktif terbaru",
-    "• /status <code>ADA-001</code> — Cek detail pesanan",
+    "• /status <code>ADA-7KQ4XM</code> — Cek detail pesanan",
     "• /id — Cek Telegram User ID Anda",
   ].join("\n");
 }
@@ -389,7 +389,7 @@ export async function POST(request: NextRequest) {
       if (!arg) {
         await sendMessage(
           chatId,
-          "Gunakan: <code>/status ADA-001</code>",
+          "Gunakan: <code>/status ADA-7KQ4XM</code>",
         );
         return NextResponse.json({ ok: true });
       }

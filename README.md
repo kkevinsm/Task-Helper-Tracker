@@ -7,7 +7,7 @@ Website tracking status pengerjaan joki tugas, dilengkapi dengan dashboard admin
 ## ✨ Fitur Utama
 
 1. **Halaman Publik (Pelacak Pesanan)**
-   - Pencarian berdasarkan kode antrean (format otomatis: `ADA-001`, `ADA-002`, dst).
+   - Pencarian berdasarkan kode antrean (format otomatis: `ADA-` + 6 karakter acak, mis. `ADA-7KQ4XM`).
    - Visual Stepper status progres (*Diterima* ➔ *Dikerjakan* ➔ *Selesai*).
    - Penyamaran nama pemesan untuk menjaga privasi klien (contoh: `B**i S*****o`).
    - Tombol download file hasil (PDF/Word/ZIP) dan link Google Drive (hanya aktif jika status **Selesai**).
@@ -19,7 +19,7 @@ Website tracking status pengerjaan joki tugas, dilengkapi dengan dashboard admin
    - Kartu metrik: *Total Pesanan*, *Di Antrean*, *Dikerjakan*, *Selesai*.
    - Filter status cepat (*Semua*, *Di Antrean*, *Dikerjakan*, *Selesai*, *Dibatalkan*).
    - Form pembuatan & edit pesanan:
-     - Generate otomatis kode antrean unik (`ADA-xxx`).
+     - Generate otomatis kode antrean unik (`ADA-` + 6 karakter acak).
      - Upload file hasil langsung ke Supabase Storage (Private Bucket).
      - Link alternatif (Google Drive).
      - Catatan publik untuk klien & catatan privat untuk admin.
@@ -122,5 +122,5 @@ Bot Telegram memungkinkan admin menambahkan pesanan baru langsung dari chat (tan
    - `/order` — Input cepat dalam satu pesan menggunakan template
    - `/template` — Salin template kosong `/order`
    - `/list` — Lihat 5 pesanan aktif terbaru
-   - `/status ADA-001` — Cek detail pesanan berdasarkan kode antrean
+   - `/status ADA-7KQ4XM` — Cek detail pesanan berdasarkan kode antrean
    - `/batal` — Batalkan sesi input yang sedang berjalan

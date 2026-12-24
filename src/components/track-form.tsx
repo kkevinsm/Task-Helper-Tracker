@@ -45,7 +45,7 @@ export function TrackForm() {
     }
   }
 
-  // Support shareable links: /?code=ADA-001
+  // Support shareable links: /?code=ADA-7KQ4XM
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
@@ -78,7 +78,7 @@ export function TrackForm() {
         </button>
       </form>
       <p className="mt-3 text-center text-xs text-matcha-500">
-        Contoh kode: <code className="font-mono font-semibold text-berry-600">ADA-001</code>
+        Contoh kode: <code className="font-mono font-semibold text-berry-600">ADA-7KQ4XM</code>
       </p>
 
       <div className="mt-8" aria-live="polite">

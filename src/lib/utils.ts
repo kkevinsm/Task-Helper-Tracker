@@ -104,10 +104,12 @@ export function whatsappLink(message: string) {
 }
 
 export function normalizeCode(raw: string) {
-  const v = raw.trim().toUpperCase().replace(/\s+/g, "");
-  if (/^\d+$/.test(v)) return `${CODE_PREFIX}${v.padStart(3, "0")}`;
-  if (/^ADA\d+$/.test(v)) return `${CODE_PREFIX}${v.slice(3).padStart(3, "0")}`;
-  return v;
+  const v = raw.trim().toUpperCase().replace(/[\s-]+/g, "");
+  // Old sequential codes first, then the 6-character random ones.
+  if (/^\d{1,5}$/.test(v)) return `${CODE_PREFIX}${v.padStart(3, "0")}`;
+  if (/^ADA\d{1,5}$/.test(v)) return `${CODE_PREFIX}${v.slice(3).padStart(3, "0")}`;
+  const key = /^(?:ADA)?([2-9A-HJ-NP-Z]{6})$/.exec(v)?.[1];
+  return key ? `${CODE_PREFIX}${key}` : v;
 }
 
 export function cn(...classes: Array<string | false | null | undefined>) {

@@ -38,15 +38,19 @@ as $$
   );
 $$;
 
--- ---------- Tracking code generator (ADA-001, ADA-002, ...) ----------
-create sequence if not exists public.order_code_seq start 1;
+-- ---------- Tracking code generator (ADA- + 6 karakter acak) ----------
+-- Kode adalah satu-satunya kunci unduh, jadi harus tidak bisa ditebak.
+create extension if not exists pgcrypto with schema extensions;
 
 create or replace function public.next_tracking_code()
 returns text
 language sql
 volatile
 as $$
-  select 'ADA-' || lpad(nextval('public.order_code_seq')::text, 3, '0');
+  select 'ADA-' || string_agg(
+    substr('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', (get_byte(r.b, i) & 31) + 1, 1), ''
+  )
+  from (select extensions.gen_random_bytes(6) as b) r, generate_series(0, 5) as i;
 $$;
 
 -- ---------- Orders ----------

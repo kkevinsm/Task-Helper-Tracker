@@ -157,7 +157,7 @@ export function OrderFormModal({
               {isNew ? "Pesanan Baru" : "Edit Pesanan"}
             </h2>
             <p className="text-xs text-matcha-500">
-              {isNew ? "Kode antrean dibuat otomatis (ADA-xxx)." : order.tracking_code}
+              {isNew ? "Kode antrean dibuat otomatis (ADA- + 6 karakter acak)." : order.tracking_code}
             </p>
           </div>
           <button type="button" onClick={onClose} disabled={saving} className="rounded-lg p-1.5 text-matcha-500 hover:bg-matcha-50" aria-label="Tutup">
