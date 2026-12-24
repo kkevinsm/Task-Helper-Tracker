@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Turnstile } from "@/components/turnstile";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
@@ -8,6 +9,7 @@ import { getSupabaseBrowser } from "@/lib/supabase/client";
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 export function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -34,8 +36,8 @@ export function LoginForm() {
           : {}),
       });
       if (error) throw error;
-      // Full navigation so the proxy sees the fresh session cookie.
-      window.location.assign("/admin");
+      router.replace("/admin");
+      router.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal masuk.";
       setError(msg === "Invalid login credentials" ? "Email atau password salah." : msg);

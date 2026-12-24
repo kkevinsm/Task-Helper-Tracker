@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Search, SearchX } from "lucide-react";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import type { PublicOrder } from "@/lib/types";
@@ -14,10 +14,26 @@ type State =
   | { kind: "not_found"; code: string }
   | { kind: "error"; message: string };
 
+async function fetchPublicOrder(normalized: string): Promise<State> {
+  try {
+    const supabase = getSupabaseBrowser();
+    const { data, error } = await supabase.rpc("get_public_order", {
+      code: normalized,
+    });
+    if (error) throw error;
+    const order = (data as PublicOrder[] | null)?.[0];
+    return order ? { kind: "found", order } : { kind: "not_found", code: normalized };
+  } catch (e) {
+    return {
+      kind: "error",
+      message: e instanceof Error ? e.message : "Terjadi kesalahan. Coba lagi.",
+    };
+  }
+}
+
 export function TrackForm() {
   const [code, setCode] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
-  const didInit = useRef(false);
 
   async function lookup(raw: string) {
     const normalized = normalizeCode(raw);
@@ -29,28 +45,25 @@ export function TrackForm() {
     url.searchParams.set("code", normalized);
     window.history.replaceState(null, "", url);
 
-    try {
-      const supabase = getSupabaseBrowser();
-      const { data, error } = await supabase.rpc("get_public_order", {
-        code: normalized,
-      });
-      if (error) throw error;
-      const order = (data as PublicOrder[] | null)?.[0];
-      setState(order ? { kind: "found", order } : { kind: "not_found", code: normalized });
-    } catch (e) {
-      setState({
-        kind: "error",
-        message: e instanceof Error ? e.message : "Terjadi kesalahan. Coba lagi.",
-      });
-    }
+    setState(await fetchPublicOrder(normalized));
   }
 
   // Support shareable links: /?code=ADA-7KQ4XM
   useEffect(() => {
-    if (didInit.current) return;
-    didInit.current = true;
     const initial = new URLSearchParams(window.location.search).get("code");
-    if (initial) void lookup(initial);
+    if (!initial) return;
+    const normalized = normalizeCode(initial);
+    if (!normalized) return;
+
+    let active = true;
+    void fetchPublicOrder(normalized).then((next) => {
+      if (!active) return;
+      setCode(normalized);
+      setState(next);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

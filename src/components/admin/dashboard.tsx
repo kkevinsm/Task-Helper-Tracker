@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CalendarClock,
@@ -40,7 +41,44 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "cancelled", label: "Dibatalkan" },
 ];
 
+type DashboardResult =
+  | { kind: "ok"; email: string | null; today: string; orders: Order[] }
+  | { kind: "not_admin"; email: string | null }
+  | { kind: "error"; message: string };
+
+async function fetchDashboardData(): Promise<DashboardResult> {
+  try {
+    const supabase = getSupabaseBrowser();
+    const [{ data: userData }, { data: admin, error: adminErr }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.rpc("is_admin"),
+    ]);
+    const email = userData.user?.email ?? null;
+    if (adminErr) throw adminErr;
+    if (!admin) {
+      return { kind: "not_admin", email };
+    }
+    const { data, error } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return {
+      kind: "ok",
+      email,
+      today: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+      orders: (data ?? []) as Order[],
+    };
+  } catch (e) {
+    return {
+      kind: "error",
+      message: e instanceof Error ? e.message : "Gagal memuat data.",
+    };
+  }
+}
+
 export function Dashboard() {
+  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,40 +95,39 @@ export function Dashboard() {
     window.setTimeout(() => setToast(null), 2200);
   }, []);
 
+  const applyResult = useCallback((res: DashboardResult) => {
+    if (res.kind === "ok") {
+      setEmail(res.email);
+      setToday(res.today);
+      setNotAdmin(false);
+      setOrders(res.orders);
+      setError(null);
+    } else if (res.kind === "not_admin") {
+      setEmail(res.email);
+      setNotAdmin(true);
+      setOrders([]);
+      setError(null);
+    } else {
+      setError(res.message);
+    }
+    setLoading(false);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const supabase = getSupabaseBrowser();
-      const [{ data: userData }, { data: admin, error: adminErr }] = await Promise.all([
-        supabase.auth.getUser(),
-        supabase.rpc("is_admin"),
-      ]);
-      setEmail(userData.user?.email ?? null);
-      if (adminErr) throw adminErr;
-      if (!admin) {
-        setNotAdmin(true);
-        setOrders([]);
-        return;
-      }
-      setNotAdmin(false);
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      setOrders((data ?? []) as Order[]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    applyResult(await fetchDashboardData());
+  }, [applyResult]);
 
   useEffect(() => {
-    setToday(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()));
-    void load();
-  }, [load]);
+    let active = true;
+    void fetchDashboardData().then((res) => {
+      if (active) applyResult(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [applyResult]);
 
   const stats = useMemo(() => {
     const count = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
@@ -147,7 +184,8 @@ export function Dashboard() {
 
   async function logout() {
     await getSupabaseBrowser().auth.signOut();
-    window.location.assign("/admin/login");
+    router.replace("/admin/login");
+    router.refresh();
   }
 
   return (
