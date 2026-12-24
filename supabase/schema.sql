@@ -71,9 +71,15 @@ create table if not exists public.orders (
   result_link      text,
   started_at       timestamptz,
   completed_at     timestamptz,
+  revision_at      timestamptz,
+  revision_completed_at timestamptz,
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
+
+alter table public.orders
+  add column if not exists revision_at timestamptz,
+  add column if not exists revision_completed_at timestamptz;
 
 create index if not exists orders_status_idx on public.orders (status);
 create index if not exists orders_created_idx on public.orders (created_at desc);
@@ -88,10 +94,19 @@ begin
   if new.status = 'in_progress' and old.status is distinct from 'in_progress' and new.started_at is null then
     new.started_at := now();
   end if;
-  if new.status in ('completed', 'revision_completed') and old.status not in ('completed', 'revision_completed') then
-    new.completed_at := now();
-  elsif new.status not in ('completed', 'revision_completed') then
+  if new.status = 'completed' and old.status is distinct from 'completed' then
+    new.completed_at := coalesce(new.completed_at, now());
+    new.revision_at := null;
+    new.revision_completed_at := null;
+  elsif new.status = 'revision' and old.status is distinct from 'revision' then
+    new.revision_at := now();
+    new.revision_completed_at := null;
+  elsif new.status = 'revision_completed' and old.status is distinct from 'revision_completed' then
+    new.revision_completed_at := now();
+  elsif new.status in ('pending', 'in_progress', 'cancelled') then
     new.completed_at := null;
+    new.revision_at := null;
+    new.revision_completed_at := null;
   end if;
   return new;
 end;
@@ -147,6 +162,8 @@ returns table (
   result_link   text,
   started_at    timestamptz,
   completed_at  timestamptz,
+  revision_at   timestamptz,
+  revision_completed_at timestamptz,
   created_at    timestamptz,
   updated_at    timestamptz
 )
@@ -168,6 +185,8 @@ as $$
     case when o.status in ('completed', 'revision_completed') then o.result_link end,
     o.started_at,
     o.completed_at,
+    o.revision_at,
+    o.revision_completed_at,
     o.created_at,
     o.updated_at
   from public.orders o

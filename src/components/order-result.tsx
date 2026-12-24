@@ -42,8 +42,8 @@ export function OrderResult({ order }: { order: PublicOrder }) {
         order.created_at,
         order.started_at,
         order.completed_at,
-        order.updated_at,
-        order.status === "revision_completed" ? order.completed_at : null,
+        order.revision_at,
+        order.revision_completed_at,
       ]
     : [order.created_at, order.started_at, order.completed_at];
   const isCompletedFinal =

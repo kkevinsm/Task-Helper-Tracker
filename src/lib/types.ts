@@ -24,6 +24,8 @@ export type Order = {
   result_link: string | null;
   started_at: string | null;
   completed_at: string | null;
+  revision_at: string | null;
+  revision_completed_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -42,6 +44,8 @@ export type PublicOrder = {
   result_link: string | null;
   started_at: string | null;
   completed_at: string | null;
+  revision_at: string | null;
+  revision_completed_at: string | null;
   created_at: string;
   updated_at: string;
 };
